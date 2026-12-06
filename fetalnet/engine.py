@@ -301,11 +301,11 @@ def validate_checkpoint(checkpoint: dict) -> None:
         raise ValueError("Checkpoint must contain at least two class names")
 
 
-def load_trained_model(source) -> tuple[nn.Module, dict]:
+def load_trained_model(source, *, weights_only: bool = False) -> tuple[nn.Module, dict]:
     if isinstance(source, (str, Path)):
-        checkpoint = torch.load(Path(source), map_location="cpu", weights_only=False)
+        checkpoint = torch.load(Path(source), map_location="cpu", weights_only=weights_only)
     else:
-        checkpoint = torch.load(source, map_location="cpu", weights_only=False)
+        checkpoint = torch.load(source, map_location="cpu", weights_only=weights_only)
     validate_checkpoint(checkpoint)
     model = build_model(checkpoint["model_name"], num_classes=len(checkpoint["class_names"]), pretrained=False)
     model.load_state_dict(checkpoint["state_dict"])

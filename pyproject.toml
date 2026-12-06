@@ -18,6 +18,8 @@ dependencies = [
     "scikit-image>=0.22",
     "matplotlib>=3.8",
     "streamlit>=1.28",
+    "starlette>=0.37",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]
@@ -25,3 +27,6 @@ fetalnet = "fetalnet.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["fetalnet*"]
+
+[tool.setuptools.package-data]
+fetalnet = ["web/*.html", "web/*.css", "web/*.js"]

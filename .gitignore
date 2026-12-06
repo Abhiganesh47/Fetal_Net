@@ -27,3 +27,6 @@ Visualizations/**
 !Visualizations/.gitkeep
 Models/**
 !Models/.gitkeep
+
+# Workspace uploads
+Dataset/Library/

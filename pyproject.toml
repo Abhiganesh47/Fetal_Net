@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fetalnet"
+version = "0.1.0"
+description = "Research prototype for fetal ultrasound image classification. Not a medical device."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "pillow>=10",
+    "scikit-learn>=1.3",
+    "scikit-image>=0.22",
+    "matplotlib>=3.8",
+    "streamlit>=1.28",
+]
+
+[project.scripts]
+fetalnet = "fetalnet.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fetalnet*"]

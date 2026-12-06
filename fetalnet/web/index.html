@@ -25,10 +25,9 @@
 <aside class="sidebar">
   <a href="#workspace" class="brand"><span class="brand-icon"><svg><use href="#pulse"/></svg></span><span><strong>FetalNet</strong><small>Research workspace</small></span></a>
   <nav aria-label="Main navigation">
-    <a href="#workspace" id="nav-workspace" aria-current="page"><svg><use href="#grid"/></svg> Scan workspace</a>
-    <a href="#library" id="nav-library"><svg><use href="#folder"/></svg> Data library <span id="nav-count" hidden></span></a>
+    <a href="#workspace" id="nav-workspace" aria-current="page"><svg><use href="#grid"/></svg> Scan</a>
+    <a href="#library" id="nav-library"><svg><use href="#folder"/></svg> Library <span id="nav-count" hidden></span></a>
   </nav>
-  <div class="sidebar-note"><svg><use href="#info"/></svg><span><strong>Research use only</strong><small>For experimental analysis. Do not use for diagnosis or clinical decisions.</small></span></div>
 </aside>
 <div class="shell">
   <header class="topbar">
@@ -37,10 +36,10 @@
   </header>
   <main>
     <section id="workspace">
-      <div class="intro"><h1>Scan workspace</h1><p>Upload an ultrasound image and review model outputs from a trained FetalNet checkpoint.</p></div>
+      <div class="intro"><h1>Scan image</h1><p>Choose an ultrasound image and run it with a trained checkpoint.</p></div>
       <div class="workspace-grid">
         <article class="panel">
-          <header class="panel-heading"><span class="tile"><svg><use href="#image"/></svg></span><div><h2>Ultrasound image</h2><p>Select a still image for analysis.</p></div></header>
+          <header class="panel-heading"><span class="tile"><svg><use href="#image"/></svg></span><div><h2>1. Choose image</h2><p>Upload or select a stored scan.</p></div></header>
           <div class="panel-body">
             <div class="drop" id="scan-drop">
               <span class="upload-icon"><svg><use href="#upload"/></svg></span>
@@ -54,7 +53,7 @@
           </div>
         </article>
         <article class="panel">
-          <header class="panel-heading"><span class="tile"><svg><use href="#scan"/></svg></span><div><h2>Analysis results</h2><p>Class probabilities and image overlays.</p></div></header>
+          <header class="panel-heading"><span class="tile"><svg><use href="#scan"/></svg></span><div><h2>2. Review result</h2><p>View probabilities and optional overlays.</p></div></header>
           <div class="panel-body">
             <div class="result-empty" id="result-empty"><span class="empty-icon"><svg><use href="#pulse"/></svg></span><strong id="result-title">No analysis yet</strong><span id="result-help">Select an ultrasound image to get started.</span></div>
             <div id="analysis-results" hidden></div>
@@ -62,7 +61,7 @@
           </div>
         </article>
       </div>
-      <section class="checkpoint"><span class="tile"><svg><use href="#cpu"/></svg></span><div><h2>Model checkpoint</h2><p id="checkpoint-help">Add a trained still-image checkpoint at <code>Models/fetalnet.pt</code> to enable analysis.</p></div><button class="button secondary" id="refresh-model" type="button">Check status</button></section>
+      <p class="research-note"><svg><use href="#info"/></svg> Research use only. Do not use results for diagnosis or clinical decisions.</p>
     </section>
     <section id="library" hidden>
       <div class="intro library-intro"><div><h1>Data library</h1><p>Store research scans and CSV files for later use.</p></div><button class="button primary" id="library-browse" type="button"><svg><use href="#upload"/></svg> Upload files</button></div>

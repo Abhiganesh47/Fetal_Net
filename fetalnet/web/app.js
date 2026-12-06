@@ -54,26 +54,17 @@ function syncAnalysisButton() {
   byId("analyze").replaceChildren(state.analyzing ? "Analyzing…" : "Run analysis", icon("arrow"));
 }
 
-const defaultCheckpointHelp = byId("checkpoint-help").innerHTML;
 async function checkModel() {
-  byId("refresh-model").disabled = true;
   const badge = byId("model-badge");
   try {
     const data = await request("/api/status");
     state.checkpoint = data.checkpoint_available;
     badge.lastElementChild.textContent = state.checkpoint ? "Checkpoint available" : "Checkpoint needed";
-    if (state.checkpoint) {
-      byId("checkpoint-help").textContent = "A checkpoint is available on the server. Select an image to run analysis.";
-    } else {
-      byId("checkpoint-help").innerHTML = defaultCheckpointHelp;
-    }
   } catch {
     state.checkpoint = false;
     badge.lastElementChild.textContent = "Status unavailable";
-    notify("Could not check checkpoint status. Try again.", true);
   } finally {
     badge.classList.toggle("ready", state.checkpoint);
-    byId("refresh-model").disabled = false;
     syncAnalysisButton();
   }
 }
@@ -284,7 +275,6 @@ async function runAnalysis() {
 
 window.addEventListener("hashchange", route);
 byId("search-files").addEventListener("input", renderLibrary);
-byId("refresh-model").addEventListener("click", checkModel);
 byId("analyze").addEventListener("click", runAnalysis);
 bindUpload("scan-input", ["scan-browse", "change-image"], "scan-drop", true);
 bindUpload("library-input", ["library-browse"], "library-drop", false);

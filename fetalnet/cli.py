@@ -55,6 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--batch-size", type=int, default=8)
     evaluate.add_argument("--num-workers", type=int, default=0)
     evaluate.set_defaults(func=cmd_evaluate)
+
     return parser
 
 

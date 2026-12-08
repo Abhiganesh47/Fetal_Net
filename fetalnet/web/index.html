@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="FetalNet fetal ultrasound research workspace">
   <title>Scan Workspace · FetalNet</title>
-  <link rel="stylesheet" href="static/style.css?v=2">
-  <script src="static/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="static/style.css?v=6">
+  <script src="static/app.js?v=6" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -22,19 +22,23 @@
   <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h8"/></symbol>
   <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
 </svg>
+<div class="app-shell">
 <aside class="sidebar">
   <a href="#workspace" class="brand"><span class="brand-icon"><svg><use href="#pulse"/></svg></span><span><strong>FetalNet</strong><small>Research workspace</small></span></a>
   <nav aria-label="Main navigation">
     <a href="#workspace" id="nav-workspace" aria-current="page"><svg><use href="#grid"/></svg> Scan</a>
     <a href="#library" id="nav-library"><svg><use href="#folder"/></svg> Library <span id="nav-count" hidden></span></a>
+    <a href="#history" id="nav-history"><svg><use href="#file"/></svg> Analysis history</a>
   </nav>
+  <div class="sidebar-note"><svg><use href="#info"/></svg><div><strong>Research workspace</strong><small>Use de-identified data only.</small></div></div>
 </aside>
 <div class="shell">
   <header class="topbar">
     <span class="breadcrumb">FetalNet <span>/</span> <strong id="crumb">Scan workspace</strong></span>
-    <span id="model-badge" class="status"><i></i><span>Checking checkpoint…</span></span>
+    <div class="topbar-actions"><span id="model-badge" class="status"><i></i><span>Checking checkpoint…</span></span></div>
   </header>
   <main>
+    <p class="local-access-warning"><svg><use href="#info"/></svg><span><strong>Single-user local workspace.</strong> Anyone who can access this server can view and change its files. Keep it bound to <code>127.0.0.1</code>; do not expose it to a network.</span></p>
     <section id="workspace">
       <div class="intro"><span class="eyebrow">IMAGE REVIEW</span><h1>Scan workspace</h1><p>Choose one ultrasound image to view its model scores and optional visualizations.</p></div>
       <div class="workspace-grid">
@@ -74,8 +78,13 @@
         </div>
       </div>
     </section>
+    <section id="history" hidden>
+      <div class="intro"><span class="eyebrow">RECENT ANALYSES</span><h1>Analysis history</h1><p>Review recent model outputs. Scores are experimental research results, not diagnoses.</p></div>
+      <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Image</th><th>Model</th><th>Highest-scoring class</th><th>Score</th></tr></thead><tbody id="history-rows"></tbody></table></div><p id="history-empty" class="table-empty" hidden>No analyses yet. Run an analysis to see it here.</p></div>
+    </section>
     <p id="notice" class="notice" role="status" hidden></p>
   </main>
+</div>
 </div>
 <dialog id="delete-dialog">
   <form method="dialog">

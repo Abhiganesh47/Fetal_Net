@@ -1,11 +1,16 @@
 const byId = (id) => document.getElementById(id);
-const state = { files: [], selected: null, checkpoint: false, analyzing: false, uploading: false };
-const writeHeaders = { "X-FetalNet-Request": "1" };
+const state = {
+  files: [],
+  selected: null,
+  checkpoint: false,
+  analyzing: false,
+  uploading: false,
+};
 let noticeTimer;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
-  if (text) node.textContent = text;
+  if (text !== undefined && text !== null) node.textContent = text;
   if (className) node.className = className;
   return node;
 }
@@ -19,7 +24,13 @@ function icon(name) {
   return svg;
 }
 
-async function request(path, options) {
+function writeHeaders(json = false) {
+  const headers = { "X-FetalNet-Request": "1" };
+  if (json) headers["Content-Type"] = "application/json";
+  return headers;
+}
+
+async function request(path, options = {}) {
   const response = await fetch(path, options);
   if (response.status === 204) return null;
   const data = await response.json();
@@ -36,17 +47,37 @@ function notify(message, error = false) {
   if (!error) noticeTimer = setTimeout(() => { notice.hidden = true; }, 3800);
 }
 
+async function initialize() {
+  route();
+  await Promise.all([fetchFiles(), checkModel()]);
+  if (location.hash === "#history") await loadUserHistory();
+}
+
 function route() {
-  const library = location.hash === "#library";
-  byId("workspace").hidden = library;
-  byId("library").hidden = !library;
-  byId("crumb").textContent = library ? "Data library" : "Scan workspace";
-  document.title = byId("crumb").textContent + " · FetalNet";
-  for (const page of ["workspace", "library"]) {
-    const link = byId("nav-" + page);
-    if ((page === "library") === library) link.setAttribute("aria-current", "page");
+  const page = location.hash.slice(1);
+  const activePage = ["workspace", "library", "history"].includes(page) ? page : "workspace";
+  if (activePage !== page) location.hash = activePage;
+  for (const id of ["workspace", "library", "history"]) {
+    byId(id).hidden = id !== activePage;
+  }
+  const names = {
+    workspace: "Scan workspace",
+    library: "Data library",
+    history: "Analysis history",
+  };
+  byId("crumb").textContent = names[activePage];
+  document.title = names[activePage] + " · FetalNet";
+  for (const id of ["workspace", "library", "history"]) {
+    const link = byId("nav-" + id);
+    if (!link) continue;
+    if (id === activePage) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+}
+
+function routeChanged() {
+  route();
+  if (location.hash === "#history") loadUserHistory();
 }
 
 function syncAnalysisButton() {
@@ -59,7 +90,9 @@ async function checkModel() {
   try {
     const data = await request("/api/status");
     state.checkpoint = data.checkpoint_available;
-    badge.lastElementChild.textContent = state.checkpoint ? "Checkpoint available" : "Checkpoint needed";
+    badge.lastElementChild.textContent = state.checkpoint
+      ? "Checkpoint available · " + data.checkpoint_name
+      : "Checkpoint needed";
   } catch {
     state.checkpoint = false;
     badge.lastElementChild.textContent = "Status unavailable";
@@ -70,7 +103,7 @@ async function checkModel() {
 }
 
 function fileUrl(file, view) {
-  return "/api/files/" + file.id + "/" + view;
+  return "/api/files/" + encodeURIComponent(file.id) + "/" + view;
 }
 
 function resetResults() {
@@ -82,7 +115,7 @@ function resetResults() {
     byId("result-help").textContent = "Choose an image to see the model's class scores.";
   } else if (!state.checkpoint) {
     byId("result-title").textContent = "Checkpoint required";
-    byId("result-help").textContent = "Add a trained checkpoint to run analysis.";
+    byId("result-help").textContent = "Configure a trained checkpoint before starting the server.";
   } else {
     byId("result-title").textContent = "Ready to analyze";
     byId("result-help").textContent = "Run analysis to view the model's class scores.";
@@ -104,13 +137,24 @@ function selectFile(file) {
   syncAnalysisButton();
 }
 
+function formatBytes(size) {
+  return size >= 1024 * 1024
+    ? (size / (1024 * 1024)).toFixed(1) + " MB"
+    : Math.max(1, Math.round(size / 1024)) + " KB";
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
 function makeFileRow(file) {
   const row = element("li");
   const tile = element("span", "", "tile");
   tile.append(icon(file.kind === "image" ? "image" : "file"));
   const name = element("div", "", "file-title");
-  const size = file.size >= 1024 * 1024 ? (file.size / (1024 * 1024)).toFixed(1) + " MB" : Math.max(1, Math.round(file.size / 1024)) + " KB";
-  name.append(element("strong", file.name), element("small", (file.kind === "image" ? "Image" : "CSV") + " · " + size));
+  name.append(element("strong", file.name), element("small", (file.kind === "image" ? "Image" : "CSV") + " · " + formatBytes(file.size)));
   const actions = element("div", "", "file-actions");
   if (file.kind === "image") {
     const open = element("button", "Use in workspace", "button primary");
@@ -120,15 +164,7 @@ function makeFileRow(file) {
   const download = element("a", "Download", "button secondary");
   download.href = fileUrl(file, "download");
   const remove = element("button", "Delete", "button secondary");
-  remove.addEventListener("click", () => {
-    const dialog = byId("delete-dialog");
-    byId("delete-name").textContent = file.name + " will be removed from the library.";
-    dialog.returnValue = "";
-    dialog.showModal();
-    dialog.addEventListener("close", () => {
-      if (dialog.returnValue === "delete") deleteFile(file);
-    }, { once: true });
-  });
+  remove.addEventListener("click", () => confirmDelete(file.name, () => deleteFile(file)));
   actions.append(download, remove);
   row.append(tile, name, actions);
   return row;
@@ -151,14 +187,26 @@ async function fetchFiles() {
   try {
     state.files = await request("/api/files");
     renderLibrary();
-  } catch {
-    notify("Could not load the data library. Refresh to retry.", true);
+  } catch (error) {
+    notify("Could not load the data library: " + error.message, true);
   }
+}
+
+function confirmDelete(name, onDelete) {
+  const dialog = byId("delete-dialog");
+  byId("delete-name").textContent = name + " will be removed from the library.";
+  dialog.returnValue = "";
+  dialog.showModal();
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue === "delete") onDelete();
+  }, { once: true });
 }
 
 async function deleteFile(file) {
   try {
-    await request("/api/files/" + file.id, { method: "DELETE", headers: writeHeaders });
+    await request("/api/files/" + encodeURIComponent(file.id), {
+      method: "DELETE", headers: writeHeaders(),
+    });
     state.files = state.files.filter(({ id }) => id !== file.id);
     if (state.selected?.id === file.id) selectFile(null);
     renderLibrary();
@@ -182,7 +230,7 @@ async function uploadFiles(files, scanOnly) {
         throw new Error("Choose a supported image.");
       }
       const stored = await request("/api/files?" + new URLSearchParams({ name: file.name }), {
-        method: "POST", headers: writeHeaders, body: file,
+        method: "POST", headers: writeHeaders(), body: file,
       });
       state.files.unshift(stored);
       if (scanOnly) selectedScan = stored;
@@ -247,10 +295,7 @@ function showResults(result) {
     element("strong", topClass.label, "result-summary-name"),
     element("span", "Model: " + result.model, "result-summary-model"),
   );
-  summary.append(
-    summaryText,
-    element("strong", (topClass.probability * 100).toFixed(1) + "%", "result-summary-value"),
-  );
+  summary.append(summaryText, element("strong", (topClass.probability * 100).toFixed(1) + "%", "result-summary-value"));
 
   const scoreHeading = element("div", "", "score-heading");
   scoreHeading.append(element("h3", "Scores by class"), element("span", "Ordered from highest to lowest"));
@@ -300,7 +345,7 @@ async function runAnalysis() {
   syncAnalysisButton();
   try {
     const result = await request(fileUrl(file, "analyze") + "?contour=" + Number(byId("contour").checked), {
-      method: "POST", headers: writeHeaders,
+      method: "POST", headers: writeHeaders(),
     });
     if (state.selected?.id === file.id) showResults(result);
   } catch (error) {
@@ -314,12 +359,46 @@ async function runAnalysis() {
   }
 }
 
-window.addEventListener("hashchange", route);
+function tableCell(row, value, className) {
+  const cell = element("td", value === null || value === undefined ? "—" : String(value));
+  if (className) cell.className = className;
+  row.append(cell);
+  return cell;
+}
+
+function emptyTableRow(tbody, columns, message) {
+  if (tbody.children.length) return;
+  const row = element("tr");
+  const cell = element("td", message);
+  cell.colSpan = columns;
+  cell.className = "table-empty-cell";
+  row.append(cell);
+  tbody.append(row);
+}
+
+async function loadUserHistory() {
+  try {
+    const records = await request("/api/history");
+    const body = byId("history-rows");
+    body.replaceChildren();
+    for (const record of records) {
+      const row = element("tr");
+      tableCell(row, formatDate(record.created_at));
+      tableCell(row, record.file_name);
+      tableCell(row, record.model);
+      tableCell(row, record.top_class);
+      tableCell(row, (record.top_score * 100).toFixed(1) + "%");
+      body.append(row);
+    }
+    byId("history-empty").hidden = records.length > 0;
+  } catch (error) {
+    notify("Could not load analysis history: " + error.message, true);
+  }
+}
+
+window.addEventListener("hashchange", routeChanged);
 byId("search-files").addEventListener("input", renderLibrary);
 byId("analyze").addEventListener("click", runAnalysis);
 bindUpload("scan-input", ["scan-browse", "change-image"], "scan-drop", true);
 bindUpload("library-input", ["library-browse"], "library-drop", false);
-route();
-renderLibrary();
-fetchFiles();
-checkModel();
+initialize();

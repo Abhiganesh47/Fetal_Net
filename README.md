@@ -15,24 +15,30 @@ python -m venv .venv
 
 ## Web workspace
 
-Run these commands from the project root:
+Start the server from the project root:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn fetalnet.webapp:create_app --factory --host 127.0.0.1 --port 3000
 ```
 
-Open `http://127.0.0.1:3000`. Upload one scan in **Scan workspace** or use **Data library** to store, search, download, and delete research images and UTF-8 CSV files. The library is shared by anyone who can access the running app; keep the service on localhost or behind a private access layer.
+Open `http://127.0.0.1:3000`. The web workspace opens directly with no login or account setup. Use **Scan workspace** to analyze one image, **Data library** to store and manage research images and UTF-8 CSV files, or **Analysis history** to review saved results.
 
-Uploads persist across restarts in `Dataset/Library/files.sqlite3`. Set `FETALNET_LIBRARY` to use a different database path. The library keeps original bytes for download and generates a resized preview for each image. CSV uploads are stored as files and can be downloaded for the separate training workflow.
+## Single-user local workspace
 
-Place a trusted, trained still-image checkpoint produced by `fetalnet train` at `Models/fetalnet.pt`, or set `FETALNET_CHECKPOINT` before starting the server to use another filename. Use **Check status** after copying a checkpoint into place, then select an image and click **Run analysis**. The app shows class probabilities, the resized model input, Grad-CAM when supported, and an optional illustrative contour. Temporal models require the CLI and a sequence manifest. The interface and file library work without a checkpoint.
+The web workspace is intentionally single-user and has no authentication or admin console. Anyone who can reach the server can view, upload, analyze, or delete files and see analysis history. Keep it bound to `127.0.0.1` and do not expose it to a shared network or the public internet. Use de-identified research data only.
 
-## Streamlit interface
+Uploads, analysis history, and application settings persist in `Dataset/Library/files.sqlite3`. Set `FETALNET_LIBRARY` to use another SQLite database. Original file bytes are retained for download, with a resized preview for images. Analysis history records model scores and the uploaded filename; it does not retain Grad-CAM or contour image data. Existing files and saved analyses remain in the database and are available in the local workspace.
 
-The existing Streamlit demo remains available:
+Write requests require the `X-FetalNet-Request: 1` header. The app does not provide user separation or access control, so the localhost-only binding is essential.
+
+Place a trusted, trained still-image checkpoint produced by `fetalnet train` at `Models/fetalnet.pt`, or set `FETALNET_CHECKPOINT` before starting the server to use another filename. The active checkpoint appears in the header. Select an image and click **Run analysis** to view class scores, the resized model input, Grad-CAM when supported, and an optional illustrative contour. Temporal models require the CLI and a sequence manifest. The interface and file library work without a checkpoint.
+
+## Streamlit interface (legacy local demo)
+
+The Streamlit demo is separate from the web workspace. Keep it local-only; do not expose it as the user-facing deployment.
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.port=8503
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address=127.0.0.1 --server.port=8503
 ```
 
 Open `http://localhost:8503`.
@@ -47,19 +53,20 @@ Open `http://localhost:8503`.
 
 ## File storage and API
 
-`fetalnet/library.py` provides `FileLibrary.upload`, `list_files`, `fetch`, and `delete` for Python callers. The browser uses these routes:
+`fetalnet/library.py` provides `FileLibrary.upload`, `list_files`, `fetch`, and `delete` for Python callers. Local browser routes include:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/status` | Check whether a checkpoint file exists |
-| GET | `/api/files` | List metadata |
-| POST | `/api/files?name=<filename>` | Upload the raw file in the request body |
+| GET | `/api/status` | Check active checkpoint availability |
+| GET | `/api/files` | List local library files |
+| POST | `/api/files?name=<filename>` | Upload a file |
 | GET | `/api/files/<id>/preview` | Fetch a JPEG preview for an image |
 | GET | `/api/files/<id>/download` | Download the original file |
 | DELETE | `/api/files/<id>` | Remove a file |
 | POST | `/api/files/<id>/analyze?contour=0` | Analyze a stored image, or set `contour=1` to request a contour |
+| GET | `/api/history` | List saved analysis history |
 
-Send `X-FetalNet-Request: 1` on POST and DELETE requests. Supported images are PNG, JPEG, BMP, TIFF, and WebP. The limit is 16 MB per file and 24 megapixels per image.
+Write requests require `X-FetalNet-Request: 1`. Supported images are PNG, JPEG, BMP, TIFF, and WebP. The limit is 16 MB per file and 24 megapixels per image.
 
 ## Storage layout
 

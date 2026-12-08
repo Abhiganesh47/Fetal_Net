@@ -77,8 +77,16 @@ function resetResults() {
   byId("analysis-results").hidden = true;
   byId("analysis-results").replaceChildren();
   byId("result-empty").hidden = false;
-  byId("result-title").textContent = "No analysis yet";
-  byId("result-help").textContent = state.selected ? "Run analysis with a trained checkpoint." : "Select an ultrasound image to get started.";
+  if (!state.selected) {
+    byId("result-title").textContent = "Ready when you are";
+    byId("result-help").textContent = "Choose an image to see the model's class scores.";
+  } else if (!state.checkpoint) {
+    byId("result-title").textContent = "Checkpoint required";
+    byId("result-help").textContent = "Add a trained checkpoint to run analysis.";
+  } else {
+    byId("result-title").textContent = "Ready to analyze";
+    byId("result-help").textContent = "Run analysis to view the model's class scores.";
+  }
 }
 
 function selectFile(file) {
@@ -220,7 +228,7 @@ function bindUpload(inputId, buttons, dropId, scanOnly) {
 }
 
 function resultImage(title, url) {
-  const details = element("details");
+  const details = element("details", "", "result-visual");
   const image = element("img");
   image.src = url;
   image.alt = title;
@@ -230,21 +238,54 @@ function resultImage(title, url) {
 
 function showResults(result) {
   const target = byId("analysis-results");
-  target.replaceChildren(element("h2", "Class probabilities"), element("p", "Model: " + result.model));
-  for (const item of result.classes) {
+  const classes = [...result.classes].sort((a, b) => b.probability - a.probability);
+  const topClass = classes[0];
+  const summary = element("div", "", "result-summary");
+  const summaryText = element("div");
+  summaryText.append(
+    element("span", "Highest model score", "result-summary-label"),
+    element("strong", topClass.label, "result-summary-name"),
+    element("span", "Model: " + result.model, "result-summary-model"),
+  );
+  summary.append(
+    summaryText,
+    element("strong", (topClass.probability * 100).toFixed(1) + "%", "result-summary-value"),
+  );
+
+  const scoreHeading = element("div", "", "score-heading");
+  scoreHeading.append(element("h3", "Scores by class"), element("span", "Ordered from highest to lowest"));
+  const scoreList = element("div");
+  for (const [index, item] of classes.entries()) {
+    const probability = Math.min(1, Math.max(0, item.probability));
     const row = element("div", "", "score");
-    const bar = element("progress");
-    bar.max = 1;
-    bar.value = item.probability;
-    bar.setAttribute("aria-label", item.label + " probability");
-    row.append(element("span", item.label), element("strong", (item.probability * 100).toFixed(1) + "%"), bar);
-    target.append(row);
+    const label = element("span", "", "score-label");
+    label.append(element("span", item.label));
+    if (index === 0) label.append(element("span", "Top score", "score-rank"));
+    const track = element("div", "", "score-track");
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-label", item.label + " model score");
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", (probability * 100).toFixed(1));
+    const fill = element("span", "", "score-fill");
+    fill.style.width = (probability * 100) + "%";
+    track.append(fill);
+    row.append(label, element("strong", (probability * 100).toFixed(1) + "%", "score-value"), track);
+    scoreList.append(row);
   }
-  target.append(resultImage("Model input (" + result.image_size + " × " + result.image_size + ")", result.input));
-  if (result.gradcam) target.append(resultImage("Grad-CAM · " + result.classes[0].label, result.gradcam));
-  if (result.contour_found) target.append(resultImage("Illustrative contour", result.contour));
-  else if (result.contour) target.append(element("p", "No contour was produced."));
-  target.append(element("p", "Probabilities and overlays are experimental research outputs."));
+  const scores = element("section", "", "score-section");
+  scores.append(scoreHeading, scoreList);
+  const note = element(
+    "p",
+    "Percentages show how the model distributes scores across its configured classes. They are not calibrated confidence estimates or a diagnosis.",
+    "score-note",
+  );
+  const visuals = element("section", "", "result-visuals");
+  visuals.append(resultImage("Model input · " + result.image_size + " × " + result.image_size, result.input));
+  if (result.gradcam) visuals.append(resultImage("Grad-CAM · " + topClass.label, result.gradcam));
+  if (result.contour_found) visuals.append(resultImage("Illustrative contour", result.contour));
+  else if (result.contour) visuals.append(element("p", "No contour was produced.", "visual-note"));
+  target.replaceChildren(summary, scores, note, visuals);
   target.hidden = false;
   byId("result-empty").hidden = true;
 }
@@ -255,7 +296,7 @@ async function runAnalysis() {
   state.analyzing = true;
   resetResults();
   byId("result-title").textContent = "Analysis in progress";
-  byId("result-help").textContent = "Processing the selected image.";
+  byId("result-help").textContent = "Processing the selected image. This may take a moment.";
   syncAnalysisButton();
   try {
     const result = await request(fileUrl(file, "analyze") + "?contour=" + Number(byId("contour").checked), {

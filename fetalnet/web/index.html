@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="FetalNet fetal ultrasound research workspace">
   <title>Scan Workspace · FetalNet</title>
-  <link rel="stylesheet" href="static/style.css">
-  <script src="static/app.js" defer></script>
+  <link rel="stylesheet" href="static/style.css?v=2">
+  <script src="static/app.js?v=2" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -36,10 +36,10 @@
   </header>
   <main>
     <section id="workspace">
-      <div class="intro"><h1>Scan image</h1><p>Choose an ultrasound image and run it with a trained checkpoint.</p></div>
+      <div class="intro"><span class="eyebrow">IMAGE REVIEW</span><h1>Scan workspace</h1><p>Choose one ultrasound image to view its model scores and optional visualizations.</p></div>
       <div class="workspace-grid">
         <article class="panel">
-          <header class="panel-heading"><span class="tile"><svg><use href="#image"/></svg></span><div><h2>1. Choose image</h2><p>Upload or select a stored scan.</p></div></header>
+          <header class="panel-heading"><span class="step-number">01</span><span class="tile"><svg><use href="#image"/></svg></span><div><h2>Choose an image</h2><p>Upload a scan or select one from your library.</p></div></header>
           <div class="panel-body">
             <div class="drop" id="scan-drop">
               <span class="upload-icon"><svg><use href="#upload"/></svg></span>
@@ -53,15 +53,15 @@
           </div>
         </article>
         <article class="panel">
-          <header class="panel-heading"><span class="tile"><svg><use href="#scan"/></svg></span><div><h2>2. Review result</h2><p>View probabilities and optional overlays.</p></div></header>
+          <header class="panel-heading"><span class="step-number">02</span><span class="tile"><svg><use href="#scan"/></svg></span><div><h2>Review model output</h2><p>Compare class scores and explore visualizations.</p></div></header>
           <div class="panel-body">
-            <div class="result-empty" id="result-empty"><span class="empty-icon"><svg><use href="#pulse"/></svg></span><strong id="result-title">No analysis yet</strong><span id="result-help">Select an ultrasound image to get started.</span></div>
+            <div class="result-empty" id="result-empty"><span class="empty-icon"><svg><use href="#pulse"/></svg></span><strong id="result-title">Ready when you are</strong><span id="result-help">Choose an image to see the model's class scores.</span></div>
             <div id="analysis-results" hidden></div>
-            <div class="analysis-actions"><label><input id="contour" type="checkbox"> Show illustrative contour</label><button class="button primary" id="analyze" type="button" disabled>Run analysis <svg><use href="#arrow"/></svg></button></div>
+            <div class="analysis-actions"><label><input id="contour" type="checkbox"> Include illustrative contour</label><button class="button primary" id="analyze" type="button" disabled>Run analysis <svg><use href="#arrow"/></svg></button></div>
           </div>
         </article>
       </div>
-      <p class="research-note"><svg><use href="#info"/></svg> Research use only. Do not use results for diagnosis or clinical decisions.</p>
+      <p class="research-note"><svg><use href="#info"/></svg><span><strong>Research use only.</strong> Model scores are experimental and are not a diagnosis or clinical guidance.</span></p>
     </section>
     <section id="library" hidden>
       <div class="intro library-intro"><div><h1>Data library</h1><p>Store research scans and CSV files for later use.</p></div><button class="button primary" id="library-browse" type="button"><svg><use href="#upload"/></svg> Upload files</button></div>

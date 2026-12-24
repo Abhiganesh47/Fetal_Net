@@ -1,7 +1,9 @@
 """HTTP entry point for the local FetalNet research workspace."""
 
+import base64
 import logging
 import os
+import secrets
 from pathlib import Path
 from urllib.parse import quote
 
@@ -35,6 +37,29 @@ def require_request_header(request: Request) -> JSONResponse | None:
 def active_checkpoint(request: Request) -> Path:
     selected = request.app.state.workspace.setting("active_checkpoint")
     return Path(selected) if selected else request.app.state.default_checkpoint
+
+
+async def password_gate(request: Request, call_next):
+    """HTTP Basic auth with one shared password; any username is accepted."""
+    password = os.environ.get("FETALNET_PASSWORD", "")
+    required = os.environ.get("FETALNET_REQUIRE_PASSWORD") == "1"
+    if request.url.path == "/healthz" or not (password or required):
+        return await call_next(request)
+    if not password:
+        return error("Set FETALNET_PASSWORD to use this deployment.", 503)
+    scheme, _, encoded = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "basic":
+        try:
+            _, _, given = base64.b64decode(encoded, validate=True).decode("utf-8").partition(":")
+        except ValueError:
+            given = ""
+        if secrets.compare_digest(given.encode("utf-8"), password.encode("utf-8")):
+            return await call_next(request)
+    return Response("Password required.", 401, headers={"WWW-Authenticate": 'Basic realm="FetalNet", charset="UTF-8"'})
+
+
+def healthz(request: Request):
+    return Response("ok")
 
 
 async def security_headers(request: Request, call_next):
@@ -157,6 +182,7 @@ def create_app():
     library_path = Path(os.environ.get("FETALNET_LIBRARY", "Dataset/Library/files.sqlite3"))
     app = Starlette(routes=[
         Route("/", home),
+        Route("/healthz", healthz),
         Route("/api/status", status),
         Route("/api/files", list_files),
         Route("/api/files", upload, methods=["POST"]),
@@ -170,5 +196,6 @@ def create_app():
     app.state.workspace = WorkspaceStore(library_path)
     app.state.default_checkpoint = DEFAULT_CHECKPOINT
 
+    app.add_middleware(BaseHTTPMiddleware, dispatch=password_gate)
     app.add_middleware(BaseHTTPMiddleware, dispatch=security_headers)
     return app

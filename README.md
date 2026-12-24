@@ -33,6 +33,10 @@ Write requests require the `X-FetalNet-Request: 1` header. The app does not prov
 
 Place a trusted, trained still-image checkpoint produced by `fetalnet train` at `Models/fetalnet.pt`, or set `FETALNET_CHECKPOINT` before starting the server to use another filename. The active checkpoint appears in the header. Select an image and click **Run analysis** to view class scores, the resized model input, Grad-CAM when supported, and an optional illustrative contour. Temporal models require the CLI and a sequence manifest. The interface and file library work without a checkpoint.
 
+## Railway deployment
+
+`railway.json` starts the web workspace and requires `FETALNET_PASSWORD`. The browser asks for it (any username works). This is one shared password, not user accounts. Mount a volume at `/data` and set `FETALNET_LIBRARY=/data/files.sqlite3` so uploads and history survive redeploys.
+
 ## Streamlit interface (legacy local demo)
 
 The Streamlit demo is separate from the web workspace. Keep it local-only; do not expose it as the user-facing deployment.

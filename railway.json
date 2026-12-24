@@ -1,0 +1,7 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "FETALNET_REQUIRE_PASSWORD=1 uvicorn fetalnet.webapp:create_app --factory --host 0.0.0.0 --port ${PORT:-8080}",
+    "healthcheckPath": "/healthz"
+  }
+}
